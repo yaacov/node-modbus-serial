@@ -45,7 +45,7 @@ const modbusErrorMessages = [
     "Memory parity error (slave device detected a parity error in memory)",
     "Unknown error",
     "Gateway path unavailable (misconfigured gateway)",
-    "Gateway target device failed to respond (retry request again later)"
+    "Gateway target device failed to respond (device is usually not present on the network)"
 ];
 
 const PortNotOpenError = function() {
