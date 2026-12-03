@@ -61,7 +61,7 @@
     "nyc": "^18.0.0",
     "sinon": "^21.0.3",
     "web-bluetooth-mock": "^1.2.0",
-    "webbluetooth": "^3.6.0"
+    "webbluetooth": "^7.1.1"
   },
   "dependencies": {
     "debug": "^4.4.3"
