@@ -8,7 +8,12 @@ describe("TCP RTU buffered maximum register responses", function() {
         for (const fragmented of [false, true]) {
             it(`reads ${count} input registers (${fragmented ? "fragmented" : "whole"} response)`, async function() {
                 const server = net.createServer(socket => {
-                    socket.once("data", request => {
+                    socket.on("readable", function readRequest() {
+                        // Wait for the 7-byte MBAP header and 5-byte read request PDU.
+                        const request = socket.read(12);
+                        if (!request) return;
+                        socket.removeListener("readable", readRequest);
+
                         const response = Buffer.alloc(9 + 2 * count);
                         request.copy(response, 0, 0, 4);
                         response.writeUInt16BE(3 + 2 * count, 4);
