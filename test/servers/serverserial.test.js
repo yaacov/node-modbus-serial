@@ -10,6 +10,7 @@
  * sudo chown user:user /tmp/ttyp0 /tmp/ptyp0
  */
 
+const { once } = require("node:events");
 const { MockBinding } = require("@serialport/binding-mock");
 const { SerialPortStream } = require("@serialport/stream");
 const expect = require("chai").expect;
@@ -327,6 +328,28 @@ describe("Modbus Serial Server (serverID = requestID)", function() {
                 }
             });
         });
+
+        for (const [fc, request, exception] of [
+            [1, "040100000001fd9f", "0481019191"],
+            [2, "040200000001b99f", "0482019161"]
+        ]) {
+            it(`should reject unconfigured FC${fc} and still handle FC5 on the same port`, async function() {
+                async function exchange(frame) {
+                    // The mock server port echoes the request into its parser.
+                    const reply = once(clientSerial, "data", { signal: AbortSignal.timeout(1000) });
+                    serverSerial.getPort().write(Buffer.from(frame, "hex"));
+                    const [data] = await reply;
+                    return data.toString("hex");
+                }
+
+                try {
+                    expect(await exchange(request)).to.equal(exception);
+                    expect(await exchange("04050001ff00ddaf")).to.equal("04050001ff00ddaf");
+                } finally {
+                    clientSerial.close();
+                }
+            });
+        }
 
         it("should reject FC22 when setRegisterMask is not implemented", function(done) {
             let awaitingResponse = false;
