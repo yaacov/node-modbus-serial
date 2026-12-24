@@ -808,6 +808,8 @@ function _handleForceMultipleCoils(requestBuffer, vector, unitID, callback) {
     responseBuffer.writeUInt16BE(address, 2);
     responseBuffer.writeUInt16BE(length, 4);
 
+    // setCoilArray writes all coils in one call, setCoil is called once per coil
+    const expectedCbCount = vector.setCoilArray ? 1 : length;
     let callbackInvoked = false;
     let cbCount = 0;
     const buildCb = function(/* i - not used at the moment */) {
@@ -823,7 +825,7 @@ function _handleForceMultipleCoils(requestBuffer, vector, unitID, callback) {
 
             cbCount = cbCount + 1;
 
-            if (cbCount === length && !callbackInvoked) {
+            if (cbCount === expectedCbCount && !callbackInvoked) {
                 modbusSerialDebug({ action: "FC15 response", responseBuffer: responseBuffer });
 
                 callbackInvoked = true;
@@ -832,27 +834,30 @@ function _handleForceMultipleCoils(requestBuffer, vector, unitID, callback) {
         };
     };
 
-    if (length === 0)
+    if (length === 0) {
+        callbackInvoked = true;
         callback({
             modbusErrorCode: 0x02, // Illegal address
             msg: "Invalid length"
         });
+    }
 
     if (vector.setCoilArray) {
         const state = [];
 
         for (i = 0; i < length; i++) {
-            cb = buildCb(i);
             state.push(requestBuffer.readBit(i, 7));
-            _handlePromiseOrValue(promiseOrValue, cb);
         }
+
+        cb = buildCb();
 
         try {
             if (vector.setCoilArray.length === 4) {
                 vector.setCoilArray(address, state, unitID, cb);
             }
             else {
-                vector.setCoilArray(address, state, unitID);
+                promiseOrValue = vector.setCoilArray(address, state, unitID);
+                _handlePromiseOrValue(promiseOrValue, cb);
             }
         }
         catch(err) {
@@ -905,7 +910,10 @@ function _handleWriteMultipleRegisters(requestBuffer, vector, unitID, callback) 
     responseBuffer.writeUInt16BE(length, 4);
 
     // write registers
+    // setRegisterArray writes all registers in one call, setRegister is called once per register
+    const expectedCbCount = vector.setRegisterArray ? 1 : length;
     let callbackInvoked = false;
+    let cbCount = 0;
     const cb = function(err) {
         if (err) {
             if (!callbackInvoked) {
@@ -916,7 +924,9 @@ function _handleWriteMultipleRegisters(requestBuffer, vector, unitID, callback) 
             return;
         }
 
-        if (!callbackInvoked) {
+        cbCount = cbCount + 1;
+
+        if (cbCount === expectedCbCount && !callbackInvoked) {
             modbusSerialDebug({ action: "FC16 response", responseBuffer: responseBuffer });
 
             callbackInvoked = true;
@@ -924,11 +934,13 @@ function _handleWriteMultipleRegisters(requestBuffer, vector, unitID, callback) 
         }
     };
 
-    if (length === 0)
+    if (length === 0) {
+        callbackInvoked = true;
         callback({
             modbusErrorCode: 0x02, // Illegal address
             msg: "Invalid length"
         });
+    }
     if (vector.setRegisterArray) {
         value = [];
 
