@@ -337,6 +337,7 @@ function _readFC43(data, modbus, next) {
     // if you did not previously get data go ahead and halt to prevent an infinite loop
     if (moreFollows && numOfObjects) {
         const cb = function(err, data) {
+            if (err) return next(err);
             data.data = Object.assign(data.data, result);
             return next(err, data);
         };
