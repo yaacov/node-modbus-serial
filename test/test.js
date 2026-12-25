@@ -290,6 +290,12 @@ describe("ModbusRTU", function() {
                 });
             });
 
+            it("should still reject negative non-integer register values", function() {
+                expect(function() {
+                    modbusRTU.writeFC16(1, 8, [-1.5], function() {});
+                }).to.throw(RangeError);
+            });
+
             it("should fail on short data answer", function(done) {
                 modbusRTU.writeFC16(2, 8, [42, 128, 5], function(err) {
                     expect(err.message).to.have.string("Data length error");

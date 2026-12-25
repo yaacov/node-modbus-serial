@@ -69,11 +69,11 @@ const TransactionTimedOutError = function() {
 };
 
 // A register holds a 16-bit word, so a signed int16 value is written as
-// its two's-complement bit pattern (e.g. -10 -> 0xFFF6). Values outside
-// both the int16 and uint16 ranges are left untouched so that
-// Buffer.writeUInt16BE still throws its RangeError for them.
+// its two's-complement bit pattern (e.g. -10 -> 0xFFF6). Anything else,
+// including negative fractions, is left untouched so that
+// Buffer.writeUInt16BE still throws its RangeError for it.
 const _toRegisterValue = function(value) {
-    if (value < 0 && value >= -32768) {
+    if (Number.isInteger(value) && value < 0 && value >= -32768) {
         return value + 0x10000;
     }
     return value;
