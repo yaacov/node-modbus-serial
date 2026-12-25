@@ -278,6 +278,18 @@ describe("ModbusRTU", function() {
                 });
             });
 
+            it("should write negative int16 values as their uint16 bit pattern", function(done) {
+                modbusRTU.writeFC16(1, 8, [-10, -32768, -1], function(err) {
+                    expect(err).to.be.a("null");
+                    modbusRTU.writeFC3(1, 8, 3, function(err2, data) {
+                        expect(err2).to.be.a("null");
+                        expect(data.data.toString()).to.equal([65526, 32768, 65535].toString());
+                        // restore registers for the read-after-write tests below
+                        modbusRTU.writeFC16(1, 8, [42, 128, 5], function() { done(); });
+                    });
+                });
+            });
+
             it("should fail on short data answer", function(done) {
                 modbusRTU.writeFC16(2, 8, [42, 128, 5], function(err) {
                     expect(err.message).to.have.string("Data length error");

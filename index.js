@@ -68,6 +68,17 @@ const TransactionTimedOutError = function() {
     this.errno = TRANSACTION_TIMED_OUT_ERRNO;
 };
 
+// A register holds a 16-bit word, so a signed int16 value is written as
+// its two's-complement bit pattern (e.g. -10 -> 0xFFF6). Values outside
+// both the int16 and uint16 ranges are left untouched so that
+// Buffer.writeUInt16BE still throws its RangeError for them.
+const _toRegisterValue = function(value) {
+    if (value < 0 && value >= -32768) {
+        return value + 0x10000;
+    }
+    return value;
+};
+
 const SerialPortError = function() {
     this.name = this.constructor.name;
     this.message = null;
@@ -1025,7 +1036,7 @@ class ModbusRTU extends EventEmitter {
         } else if (this._enron && !(dataAddress >= this._enronTables.shortRange[0] && dataAddress <= this._enronTables.shortRange[1])) {
             buf.writeUInt32BE(value, 4);
         } else {
-            buf.writeUInt16BE(value, 4);
+            buf.writeUInt16BE(_toRegisterValue(value), 4);
         }
 
         // add crc bytes to buffer
@@ -1148,7 +1159,7 @@ class ModbusRTU extends EventEmitter {
             array.copy(buf, 7);
         } else {
             for (let i = 0; i < dataLength; i++) {
-                buf.writeUInt16BE(array[i], 7 + 2 * i);
+                buf.writeUInt16BE(_toRegisterValue(array[i]), 7 + 2 * i);
             }
         }
 
@@ -1415,7 +1426,7 @@ class ModbusRTU extends EventEmitter {
             valuesToWrite.copy(buf, 11);
         } else {
             for (let i = 0; i < numWriteRegisters; i++) {
-                buf.writeUInt16BE(valuesToWrite[i], 11 + 2 * i);
+                buf.writeUInt16BE(_toRegisterValue(valuesToWrite[i]), 11 + 2 * i);
             }
         }
 
