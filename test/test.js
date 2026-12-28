@@ -7,6 +7,7 @@ const modbusRTU = new ModbusRTU(testPort);
 
 const sinon = require("sinon");
 const expect = require("chai").expect;
+const crc16 = require("../utils/crc16");
 
 describe("ModbusRTU", function() {
 
@@ -422,6 +423,29 @@ describe("ModbusRTU", function() {
                     expect(err).to.be.a("null");
                     expect(data.conformityLevel).to.equal(1);
                     expect(data.data["1"]).to.equal("MyProductCode1234");
+                    done();
+                });
+            });
+
+            it("should fail with an exception in the response to a follow-up request", function(done) {
+                const responses = [
+                    // object 0 is "abc", more follows, next object is 1
+                    "012b0e0181ff01010003616263",
+                    // exception 4: slave device failure
+                    "01ab04"
+                ];
+                const write = sinon.stub(testPort, "write").callsFake(function() {
+                    const response = Buffer.from(responses.shift() + "0000", "hex");
+                    response.writeUInt16LE(crc16(response.slice(0, -2)), response.length - 2);
+                    setImmediate(function() {
+                        testPort.emit("data", response);
+                    });
+                });
+
+                modbusRTU.writeFC43(1, 1, 0, function(err, data) {
+                    write.restore();
+                    expect(err).to.have.property("modbusCode", 4);
+                    expect(data).to.equal(undefined);
                     done();
                 });
             });
