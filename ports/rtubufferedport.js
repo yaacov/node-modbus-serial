@@ -1,7 +1,8 @@
 "use strict";
 const events = require("events");
 const EventEmitter = events.EventEmitter || events;
-const SerialPort = require("serialport").SerialPort;
+const requireSerialPort = require("../utils/serialport");
+const SerialPort = requireSerialPort().SerialPort;
 const modbusSerialDebug = require("debug")("modbus-serial");
 
 /* TODO: const should be set once, maybe */
