@@ -19,6 +19,7 @@
  */
 require("./utils/buffer_bit")();
 const crc16 = require("./utils/crc16");
+const requireSerialPort = require("./utils/serialport");
 const modbusSerialDebug = require("debug")("modbus-serial");
 
 const events = require("events");
@@ -1514,7 +1515,7 @@ require("./apis/worker")(ModbusRTU);
 module.exports = ModbusRTU;
 
 module.exports.getPorts = function getPorts() {
-    const { SerialPort } = require("serialport");
+    const { SerialPort } = requireSerialPort();
 
     return SerialPort.list();
 };

@@ -16,6 +16,7 @@
  */
 
 const MIN_MODBUSRTU_FRAMESZ = 5;
+const requireSerialPort = require("../utils/serialport");
 
 /**
  * Adds connection shorthand API to a Modbus object
@@ -79,7 +80,7 @@ const addConnectionAPI = function(Modbus) {
         options.platformOptions = { vmin: MIN_MODBUSRTU_FRAMESZ, vtime: 0 };
 
         // create the SerialPort
-        const SerialPort = require("serialport").SerialPort;
+        const SerialPort = requireSerialPort().SerialPort;
         this._port = new SerialPort(Object.assign({}, { path }, options));
 
         // open and call next

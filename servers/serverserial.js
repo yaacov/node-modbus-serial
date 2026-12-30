@@ -17,7 +17,8 @@
 const events = require("events");
 const EventEmitter = events.EventEmitter || events;
 const modbusSerialDebug = require("debug")("modbus-serial");
-const { SerialPort } = require("serialport");
+const requireSerialPort = require("../utils/serialport");
+const { SerialPort } = requireSerialPort();
 const ServerSerialPipeHandler = require("./serverserial_pipe_handler");
 
 const PORT = "/dev/tty";
